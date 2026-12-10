@@ -105,9 +105,18 @@ export function repointTextmap(tm, map) {
 }
 
 export async function up({ gridId, models, log, dryRun }) {
-  const { Module, Occurrence } = models;
-  const modules = await Module.find({ gridId }).lean();
+  const modules = await models.Module.find({ gridId }).lean();
   const { folds, kept } = planFolds(modules);
+  return applyFolds({ gridId, models, log, dryRun, modules, folds, kept });
+}
+
+/**
+ * Carry out a fold plan (from `planFolds`): bindings unioned into each source, placements re-pointed (name, drag
+ * mode, style carried onto each), doc embeds re-pointed, then the copy modules deleted. Shared with 0508, which
+ * finds its copies another way.
+ */
+export async function applyFolds({ gridId, models, log, dryRun, modules, folds, kept }) {
+  const { Module, Occurrence } = models;
   const map = new Map(folds.map((f) => [f.copyId, f.sourceId]));
   const renameOf = new Map(folds.filter((f) => f.rename != null).map((f) => [f.copyId, f.rename]));
   const foldOf = new Map(folds.map((f) => [f.copyId, f]));

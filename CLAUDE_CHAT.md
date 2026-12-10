@@ -4241,3 +4241,6 @@ User: *"is it possible to go through each book too and remove the previous and n
 ## 2026-12-10 — add-menu search results show their location
 
 > "each search result should show their location as well (from root)"
+
+> "is there anyway to show the module for it, instead of the instance? shouldnt that lessen the search results?" →
+> (fold the template-made duplicate modules, dry run first) "yes lets do that"

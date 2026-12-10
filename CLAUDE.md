@@ -13,6 +13,28 @@
 > The narrative below stops at **2026-10-30 (11)**. **Grep both archives before concluding something was never
 > done.** The standing rules, the data model and the roadmap are still at the BOTTOM of this file.
 
+### 2026-12-10 (2) — `0508`: 39 TEMPLATE-MADE DUPLICATE MODULES FOLDED INTO WHAT THEY WERE COPIED FROM
+
+User: *"is there anyway to show the module for it, instead of the instance? shouldnt that lessen the search results?"*
+→ *"yes lets do that"*. The search already lists modules; the four "Walk"s were four MODULES — before 2026-10-21 a
+template gave each copy its own module, and 0425 only folded those stamped `meta.clonedFromModuleId`. These carry
+`meta.templateModule: false` instead, but every placement records `meta.appliedFromTemplateId` (the template node
+copied), and that node places the source module — so nothing is matched by name.
+- **`0508`** (`planAppliedSources` → 0425's `planFolds` via `stampSources` → `keepVisibleAdditions` → 0425's
+  `applyFolds`, now exported from 0425 unchanged in behaviour). Folds a module only when EVERY placement is a template
+  copy, all from one source. **Kept:** a fold that would add a VISIBLE field to the source — two "Exercise" copies (one
+  placed 36 times, every one holding Time 1-3) would have put three empty Time pills on the other 319 Exercise rows.
+- Applied to poms (snapshot `backups/poms-grid/2026-12-10T19-55-45-969Z_pre-migration-0508…`): 39 folded (Walk ×3,
+  Journal ×4, Hygiene ×3, Drink ×2, Hot Tub ×2, Exercise ×1, the Via Fluere project page, 24 Aug day columns whose
+  names moved onto their placements), 43 placements re-pointed, 39 modules deleted. Read back: Walk/Journal/Hygiene/
+  Hot Tub 1 module each; 0 rows name a deleted module (the 19 module-less rows predate it). pm2 restarted; watched on
+  prod: "walk" → one Walk. Tests `foldAppliedTemplateCopies` (9), 0425's 7 unchanged.
+- **Left, on purpose:** a second "Drink" (`xjqii63uyml`, 744 placements, the Meals schedule template's own — no
+  template record, so not a copy) and an empty "Drink" (0 placements, `clonedFromModuleId` → that one). Folding the
+  second would be a name match.
+
+---
+
 ### 2026-12-10 — THE ADD MENU'S SEARCH SHOWS ITS RESULTS IN A TIMESLOT
 
 User: *"going to a timeslot, clicking add new + button in between the other instances … i start typing and nothing is
