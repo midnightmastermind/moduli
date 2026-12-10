@@ -2,6 +2,13 @@
 
 _Updated: 2026-09-11. Check this file before re-reading source._
 
+## Recent Changes (2026-12-10 — QuickAddMenu: the search results collapsed to 1px in a timeslot)
+- User: the in-between "+" in a Schedule slot, typing in "Search instances…" showed nothing. The results WERE
+  rendered: the menu is a 360px flex column, a slot's menu also lists the Schedule's nine templates, and the
+  results list (`overflowY:auto` → min-height 0) was the only part allowed to shrink — measured 1px tall.
+  Results list `flexShrink: 0`; the type tiles and the Templates block shrink and scroll instead.
+  Watched on a local build against poms (writes blocked, Firefox): 11:00am slot gap, "wa" → list 168px.
+
 ## Recent Changes (2026-11-11 — filter menu rows stack; the header counts ancestor-declared filters)
 - `FiltersSection`: each ancestor/local row is two lines — lock + "Field = value" (wraps, no "…"), then
   Active / Show / edit / remove underneath (`rowHeadStyle`, `rowControlsStyle`).

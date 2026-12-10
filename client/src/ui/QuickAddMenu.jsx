@@ -665,7 +665,10 @@ export default function QuickAddMenu({ targetRole, onSelect, onCreateNew, create
 
               {/* Existing matches — dropdown directly under the search, only while searching */}
               {search.trim() && (
-                <div style={{ maxHeight: 168, overflowY: "auto", borderBottom: "1px solid var(--border-subtle)", background: "var(--input-bg)" }}>
+                // flexShrink 0: the menu is a 360px column, and with a long Templates block (a
+                // Schedule slot carries nine) this list was the only part that could shrink —
+                // it collapsed to 1px, so typing showed nothing at all (user, 2026-12-10).
+                <div style={{ maxHeight: 168, flexShrink: 0, overflowY: "auto", borderBottom: "1px solid var(--border-subtle)", background: "var(--input-bg)" }}>
                   {filteredModules.map(m => {
                     const { Icon, color } = getModuleTypeBadge(m);
                     return (
@@ -690,8 +693,8 @@ export default function QuickAddMenu({ targetRole, onSelect, onCreateNew, create
                 </div>
               )}
 
-              {/* Type tiles — instant create */}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px", borderBottom: "1px solid var(--border-subtle)" }}>
+              {/* Type tiles — instant create (scrolls when the open search list needs the room) */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, padding: "8px", borderBottom: "1px solid var(--border-subtle)", flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>
                 {tileKinds.map(kind => {
                   const isPageTile = kind.startsWith("page-");
                   const baseKind = isPageTile ? kind.slice("page-".length) : kind;
@@ -729,7 +732,7 @@ export default function QuickAddMenu({ targetRole, onSelect, onCreateNew, create
 
               {/* Templates */}
               {templateRows.length > 0 && (
-                <div style={{ borderTop: "1px solid var(--border-subtle)", padding: "6px 8px", flexShrink: 0 }}>
+                <div style={{ borderTop: "1px solid var(--border-subtle)", padding: "6px 8px", flex: "0 1 auto", minHeight: 0, overflowY: "auto" }}>
                   <div style={{ fontSize: 9, color: "var(--text-faint)", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.06em" }}>Templates</div>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
                     {templateRows.map(tpl => (
