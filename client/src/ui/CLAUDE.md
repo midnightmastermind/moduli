@@ -8,6 +8,13 @@ _Updated: 2026-09-11. Check this file before re-reading source._
   results list (`overflowY:auto` → min-height 0) was the only part allowed to shrink — measured 1px tall.
   Results list `flexShrink: 0`; the type tiles and the Templates block shrink and scroll instead.
   Watched on a local build against poms (writes blocked, Firefox): 11:00am slot gap, "wa" → list 168px.
+- **Each result shows where it lives** (user: "each search result should show their location as well (from root)"):
+  `helpers/modulePlaces.placesOfModules(ids, maps)` — ONE pass over the rows for the whole list (modulePlaces scans
+  per module). It picks the most telling placement: a path that reaches a folder, outside Templates, not a copy
+  (feedSourceId / copyLinkSource / spanOf); "+N more" for the rest. A path over 4 names shows its top and last three
+  (`Root › … › Routines › Physical › Fitness`), the full path in the tooltip. A partial path ("6:00am") is a placement
+  whose slot nothing lists — shown as is. `ancestryOf` now also returns `rooted` / `inTemplates`. Tests in
+  `modulePlaces.test.js` (+6).
 
 ## Recent Changes (2026-11-11 — filter menu rows stack; the header counts ancestor-declared filters)
 - `FiltersSection`: each ancestor/local row is two lines — lock + "Field = value" (wraps, no "…"), then

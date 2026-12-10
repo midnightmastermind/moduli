@@ -11,6 +11,7 @@
 import { cachedParentMap } from "./dragHitTesting.js";
 import { isUploadedFile } from "./fileHome.js";
 import { occurrenceDisplayLabel } from "./occurrenceLabel.js";
+import { isProtectedFolder, TEMPLATES_FOLDER_NAME } from "./protectedFolders.js";
 
 const MAX_DEPTH = 24;
 
@@ -23,11 +24,15 @@ export function ancestryOf(startId, { occurrencesById = {}, modulesById = {}, fo
   const seen = new Set([startId]);
   let cur = occurrencesById[startId];
   let hidden = false;
+  let rooted = false;      // the walk reached a folder, so the path starts at the top
+  let inTemplates = false; // …and that folder chain runs through the protected Templates folder
   for (let depth = 0; cur && depth < MAX_DEPTH; depth++) {
     // A row filed in a folder is homed there, whatever else lists it.
     if (cur.parentId && foldersById[cur.parentId]) {
+      rooted = true;
       let f = foldersById[cur.parentId];
       for (let d = 0; f && d < MAX_DEPTH; d++) {
+        if (isProtectedFolder(f) && f.name === TEMPLATES_FOLDER_NAME) inTemplates = true;
         names.push(f.name || "Folder");
         f = f.parentId ? foldersById[f.parentId] : null;
       }
@@ -44,7 +49,7 @@ export function ancestryOf(startId, { occurrencesById = {}, modulesById = {}, fo
     names.push(occurrenceDisplayLabel(next, mod, "Untitled"));
     cur = next;
   }
-  return { path: names.reverse(), hidden };
+  return { path: names.reverse(), hidden, rooted, inTemplates };
 }
 
 const embedsId = (o, id) => {
@@ -89,4 +94,39 @@ export function modulePlaces(moduleId, maps = {}) {
     }
   }
   return places;
+}
+
+/**
+ * For a list of modules (search results): each one's first shown place and how many places it has, in ONE pass
+ * over the occurrences — `modulePlaces` scans every row per module, too slow for a list re-run on each keystroke
+ * (user, 2026-12-10: "each search result should show their location as well (from root)"). Returns
+ * `Map<moduleId, { path, count }>`; a module shown nowhere (or only by a hidden host) is left out.
+ */
+export function placesOfModules(moduleIds, maps = {}) {
+  const { occurrencesById = {} } = maps;
+  const wanted = new Set(moduleIds || []);
+  const out = new Map();
+  if (!wanted.size) return out;
+  const byModule = new Map();
+  for (const o of Object.values(occurrencesById)) {
+    if (!o || !wanted.has(o.moduleId)) continue;
+    if (!byModule.has(o.moduleId)) byModule.set(o.moduleId, []);
+    byModule.get(o.moduleId).push(o);
+  }
+  const pbc = cachedParentMap(occurrencesById);
+  for (const [moduleId, placements] of byModule) {
+    // The place shown is the most telling one: a path that reaches the top, outside Templates, of a placement
+    // that is not a copy (a feed copy, a schedule copy, a span copy) — first found wins a tie.
+    let best = null; let bestScore = -1; let count = 0;
+    for (const p of placements) {
+      const { path, hidden, rooted, inTemplates } = ancestryOf(p.id, maps, pbc);
+      if (hidden) continue;
+      count++;
+      const copy = !!(p.meta?.feedSourceId || p.meta?.copyLinkSource || p.meta?.spanOf);
+      const score = (rooted ? 4 : 0) + (inTemplates ? 0 : 2) + (copy ? 0 : 1);
+      if (score > bestScore) { best = path; bestScore = score; }
+    }
+    if (best) out.set(moduleId, { path: best, count });
+  }
+  return out;
 }

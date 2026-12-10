@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { modulePlaces, ancestryOf } from "../helpers/modulePlaces";
+import { modulePlaces, ancestryOf, placesOfModules } from "../helpers/modulePlaces";
 import { placementsHeading } from "../ui/ModulePlacements";
 
 const folders = {
@@ -97,5 +97,48 @@ describe("placementsHeading", () => {
   it("counts places, and says a file's count leaves out Files", () => {
     expect(placementsHeading(1, false)).toBe("This module is in 1 place");
     expect(placementsHeading(3, true)).toBe("This file is in 3 places (not counting Files)");
+  });
+});
+
+describe("placesOfModules (one scan for a list of results)", () => {
+  it("gives each module its first shown place, top-down, and how many places it has", () => {
+    const got = placesOfModules(["rowM", "boardM"], world());
+    expect(got.get("rowM")).toEqual({ path: ["Root", "Documents", "Board", "Inbox"], count: 2 });
+    expect(got.get("boardM")).toEqual({ path: ["Root", "Documents", "Board"], count: 2 });
+  });
+  it("skips a placement only a hidden host shows, and leaves out a module placed nowhere", () => {
+    const w = world({ lone: { id: "lone", moduleId: "docM", parentId: "spread" } });
+    w.occurrencesById.spread.occurrences = ["home", "lone"];
+    delete w.occurrencesById.doc;
+    expect(placesOfModules(["docM", "nopeM"], w).has("docM")).toBe(false);
+    expect(placesOfModules(["nopeM"], w).size).toBe(0);
+  });
+  it("agrees with modulePlaces on the path", () => {
+    expect(placesOfModules(["rowM"], world()).get("rowM").path).toEqual(modulePlaces("rowM", world())[0].path);
+  });
+});
+
+describe("placesOfModules picks the most telling place", () => {
+  const tpl = { id: "tpl", name: "Templates", parentId: "root", meta: { protected: true } };
+  it("prefers the real home over a copy inside Templates, wherever it comes first", () => {
+    const w = world({
+      tpage: { id: "tpage", moduleId: "pageM", parentId: "tpl", occurrences: ["t1"] },
+      t1: { id: "t1", moduleId: "rowM", parentId: "tpage" },
+    });
+    w.foldersById = { ...w.foldersById, tpl };
+    // the template copy listed FIRST in the map
+    w.occurrencesById = { t1: w.occurrencesById.t1, tpage: w.occurrencesById.tpage, ...w.occurrencesById };
+    expect(placesOfModules(["rowM"], w).get("rowM")).toEqual({ path: ["Root", "Documents", "Board", "Inbox"], count: 3 });
+  });
+  it("prefers a path that reaches the top over one whose parent is missing", () => {
+    const w = world({ stray: { id: "stray", moduleId: "rowM", parentId: "slot" }, slot: { id: "slot", moduleId: "boardM", label: "6:00am", occurrences: ["stray"] } });
+    w.occurrencesById = { stray: w.occurrencesById.stray, slot: w.occurrencesById.slot, ...w.occurrencesById };
+    expect(placesOfModules(["rowM"], w).get("rowM").path).toEqual(["Root", "Documents", "Board", "Inbox"]);
+  });
+  it("prefers the original over a copy at the same depth", () => {
+    const w = world();
+    w.occurrencesById.r1 = { ...w.occurrencesById.r1, meta: { copyLinkSource: "r2" } };
+    w.occurrencesById = { r1: w.occurrencesById.r1, ...w.occurrencesById };
+    expect(placesOfModules(["rowM"], w).get("rowM").path).toEqual(["Root", "Documents", "Board", "Later"]);
   });
 });

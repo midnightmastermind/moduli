@@ -19,6 +19,7 @@ import { commitApplyTemplate } from "../helpers/CommitHelpers";
 import { getModuleTypeBadge } from "../helpers/moduleIcons";
 import { openImagePicker } from "./ImagePickerMenu";
 import { useProviderSearch } from "../hooks/useProviderSearch.js";
+import { placesOfModules } from "../helpers/modulePlaces.js";
 import { convertLinkToPage } from "../helpers/linkToPage.js";
 import { wikipediaUrlOf, pageTitleOf, buildWikipediaImport } from "../helpers/wikipediaPage.js";
 import { toast } from "../state/notificationStore";
@@ -471,6 +472,13 @@ export default function QuickAddMenu({ targetRole, onSelect, onCreateNew, create
       .slice(0, 30);
   }, [matchingModules, search]);
 
+  // Where each result lives, top-down (user, 2026-12-10: "each search result should show their location as well
+  // (from root)"). One pass over the rows for the whole list, only while a query is typed.
+  const resultPlaces = useMemo(() => {
+    if (!search.trim() || !filteredModules.length) return new Map();
+    return placesOfModules(filteredModules.map((m) => m.id), { occurrencesById: getOccMap(), modulesById, foldersById });
+  }, [search, filteredModules, getOccMap, modulesById, foldersById]);
+
   const tileKinds = useMemo(() => tileKindsForRole(targetRole), [targetRole]);
 
   const gridId = ctxGridId;
@@ -680,7 +688,20 @@ export default function QuickAddMenu({ targetRole, onSelect, onCreateNew, create
                         onMouseLeave={(e) => e.currentTarget.style.background = "none"}
                       >
                         <Icon size={12} color={color} style={{ flexShrink: 0 }} />
-                        <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.label || m.name || "Untitled"}</span>
+                        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m.label || m.name || "Untitled"}</span>
+                          {resultPlaces.get(m.id) && (() => {
+                            const { path, count } = resultPlaces.get(m.id);
+                            const where = path.join(" › ") || "(top level)";
+                            // The deepest names say the most; a long path keeps its top and its last three.
+                            const shown = path.length > 4 ? [path[0], "…", ...path.slice(-3)].join(" › ") : where;
+                            return (
+                              <span title={where} style={{ fontSize: 9, color: "var(--text-faint)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {shown}{count > 1 ? ` · +${count - 1} more` : ""}
+                              </span>
+                            );
+                          })()}
+                        </span>
                         {m.kind && m.kind !== "board" && (
                           <span style={{ fontSize: 9, color: "var(--text-faint)", flexShrink: 0 }}>{m.kind}</span>
                         )}

@@ -19,7 +19,8 @@ User: *"going to a timeslot, clicking add new + button in between the other inst
 happening"*. The results were rendered but 1px tall: the menu is a 360px column, a slot's menu also lists the nine
 Schedule templates, and the results list was the only part that could shrink. `ui/QuickAddMenu`: the list keeps its
 height; the type tiles and Templates scroll. Watched on a local build against poms (Firefox, writes blocked): 11:00am
-gap, "wa" → 168px of matches; tiles and templates reachable. Also found earlier the same day: the media site's blank
+gap, "wa" → 168px of matches; tiles and templates reachable. **Then each result shows where it lives** (`modulePlaces.placesOfModules`: one pass,
+the place that reaches the top, outside Templates, not a copy; "Root › … › Routines › Physical › Fitness · +94 more"). Also found earlier the same day: the media site's blank
 screen was saved state in the user's Firefox (a private window worked); Jellyfin, the tunnel and nginx were fine.
 
 ---
