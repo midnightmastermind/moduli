@@ -2,6 +2,11 @@
 
 _Updated: 2026-09-27. Check this file before re-reading source._
 
+## Recent Changes (2026-12-12 — a sweep's minted module no longer reaches the store)
+- `operationExecutor._runMatchingOperationsGen`: `liveCtx.state` is a shallow COPY of `context.state`. CREATE's
+  `context.state.modules = [...]` landed on the store's own state object, so a discarded sweep left a never-saved
+  module that the next sweep reused by name (a Schedule column with no module). Test `createModuleStaysInSweep`.
+
 ## Recent Changes (2026-11-11 — a non-date filter pick skips date ops and re-syncs only feeds under it)
 - `CommitHelpers.updateOccurrenceFilterOverride` stamps `changedFieldIds` on its NavigationOp transactions.
   `operationExecutor.navChangeTouchesOp`: when every changed field is a non-date field the op never mentions

@@ -13,6 +13,24 @@
 > The narrative below stops at **2026-10-30 (11)**. **Grep both archives before concluding something was never
 > done.** The standing rules, the data model and the roadmap are still at the BOTTOM of this file.
 
+### 2026-12-12 — THE SCHEDULE'S EMPTY BOX: a discarded sweep left a module in the store that was never saved
+
+User: *"schedule shows an empty box again"* · *"Drop containers here it says"*. Read out of Mongo: today's day column
+(`94b93056`, built 00:01 CST) existed, was listed by the Schedule page and held its 50 slots, but pointed at module
+`c7443cab`, which had no row and no transaction. Its label was null: CREATE had found an EXISTING module by name and
+minted none. Only this one row on the grid had the shape; `0508` was ruled out (not in its pre-run snapshot).
+- **Cause:** CREATE publishes its new module onto `context.state.modules` so a later CREATE in the sweep reuses it, and
+  the sweep's `liveCtx` was a shallow copy, so that was the STORE's state object (reducer spreads then carry it). A
+  sweep whose effects are discarded (a newer date step, `_navSweepGen`) left the module in memory with no
+  `create_module` sent; the next sweep found it by name and saved only the column. Same symptom as 2026-09-19.
+- **Fix:** `operationExecutor` gives `liveCtx` its own shallow `state` copy, so the module lives and dies with its
+  sweep. Test `createModuleStaysInSweep` (3; 2 fail before). 146 op/executor files pass except
+  `staleSweepWrites` "wiring", which fails identically without the change (a stale source-text pin).
+- **Repaired:** the module re-created from Dec 11's (same bindings/kind/meta, today's name), the column labelled,
+  pm2 restarted.
+
+---
+
 ### 2026-12-10 (2) — `0508`: 39 TEMPLATE-MADE DUPLICATE MODULES FOLDED INTO WHAT THEY WERE COPIED FROM
 
 User: *"is there anyway to show the module for it, instead of the instance? shouldnt that lessen the search results?"*

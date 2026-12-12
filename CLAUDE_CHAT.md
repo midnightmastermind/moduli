@@ -4244,3 +4244,6 @@ User: *"is it possible to go through each book too and remove the previous and n
 
 > "is there anyway to show the module for it, instead of the instance? shouldnt that lessen the search results?" →
 > (fold the template-made duplicate modules, dry run first) "yes lets do that"
+
+## 2026-12-12
+- "this is unrelated but schedule shows an empty box again" · "Drop containers here it says"

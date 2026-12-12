@@ -1258,7 +1258,11 @@ function* _runMatchingOperationsGen(operations, transactionType, transaction, co
   // schedule-build CREATEs reach the store, so totals come up empty until
   // the user reloads twice.
   const liveOccs = { ...(context.occurrencesById || {}) };
-  const liveCtx = { ...context, occurrencesById: liveOccs };
+  // `state` is copied too: CREATE publishes the module it mints onto `context.state.modules` so a later CREATE in this
+  // sweep reuses it. On the caller's object that write reached the STORE — and a sweep whose effects are then discarded
+  // (a newer date step, an early load pass) left a module no create was ever sent for. The next sweep found it by name
+  // and saved a Schedule column on a module that does not exist (2026-12-12, poms grid).
+  const liveCtx = { ...context, ...(context.state ? { state: { ...context.state } } : {}), occurrencesById: liveOccs };
 
   // Per-op timing breakdown — surfaces which op is the slowest in a sync fan-out
   // (drop, filter change, MeasureOp burst). Prints a single sorted summary line
