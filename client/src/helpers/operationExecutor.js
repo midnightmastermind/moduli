@@ -1379,7 +1379,7 @@ function* _runMatchingOperationsGen(operations, transactionType, transaction, co
 export async function runMatchingOperationsSliced(
   operations, transactionType, transaction, context,
   { onError, onSuccess } = {},
-  { budgetMs = 32, wrap, yieldFn = yieldToBrowser } = {},
+  { budgetMs = 32, wrap, yieldFn = yieldToBrowser, cancelled } = {},
 ) {
   const it = _runMatchingOperationsGen(operations, transactionType, transaction, context, { onError, onSuccess });
   const step = wrap ? () => wrap(() => it.next()) : () => it.next();
@@ -1392,6 +1392,10 @@ export async function runMatchingOperationsSliced(
       // do/while: one op minimum per slice. An op slower than the whole budget
       // would otherwise be skipped forever — and some of these genuinely are
       // (one measured 450ms). See helpers/sliceWork.js.
+      // `cancelled`: a sweep whose result will be thrown away stops here rather than computing to the end. A
+      // first-of-day load's date snap writes three pages and the grid, starting four date-step sweeps of which only
+      // the last applies — the other three computed ~2s for nothing (2026-12-15).
+      if (slices > 1 && cancelled?.()) { it.return?.(); workMs += performance.now() - sliceStart; return []; }
       do {
         r = step();
         if (r.done) break;

@@ -13,6 +13,35 @@
 > The narrative below stops at **2026-10-30 (11)**. **Grep both archives before concluding something was never
 > done.** The standing rules, the data model and the roadmap are still at the BOTTOM of this file.
 
+### 2026-12-15 — FIRST LOAD OF THE DAY: other tabs stop re-running a build's operations; superseded date sweeps stop early
+
+User: *"keep looking at the performance of the transactions and of the app in general on first time runs of the day"*.
+Measured on prod, writes blocked, with the browser's clock shifted a day ahead so the load really builds a new day
+(`tools/uisweep/_firstofday.mjs [daysAhead] [label]`, `LOCALBUILD`/`PROFILE` for a source-mapped CPU profile):
+```
+                         ordinary reload    first load of a day
+frozen time (>200ms)        4.4-4.6s           15-20s
+writes                         5                ~295 (163 creates, 124 updates)
+```
+- **The grid is 62,902 occurrences** (25k in late September; October's Jellyfin/songs/people imports are most of it;
+  the daily build adds ~175). Every whole-grid pass costs 5-10ms now, and the extra first-of-day cost was those passes
+  repeated per write: `buildParentMap` +1.9s, `occOverlay.merged` +0.8s, reducer +0.7s, App's occurrencesById +0.7s,
+  ModulePanel's `cachedOccByModuleId` +0.7s, `folderPageIndex` +0.5s.
+- **Other tabs re-ran the build's operations.** Each `occurrence_updated` echo fired MeasureOp — the parent index
+  (`getAncestorChain`, rebuilt per structural change) and the merged map (~0.7s each in the profile) plus every
+  matching op, repeating work and writes the writing tab already did. The server now sends `derived: !__actionId` on
+  the `update_occurrence` broadcast (the undo rule); `onOccurrenceUpdated` applies a derived echo to the store and
+  feeds and fires no ops. A person's edit in another tab still fires. Test `derivedEchoRunsNoOps` (A/B'd).
+- **The date snap started four date-step sweeps and three were thrown away** (`_navSweepGen`) after computing ~2s.
+  `runMatchingOperationsSliced({ cancelled })` stops at the next slice; nav sweeps pass it. Same writes (283 effects),
+  the date-step work 4.0-4.7s -> 2.9-3.4s. Test `slicedSweepCancel` (A/B'd).
+- **Server cold loads are not daily**: poms grid is pinned and prewarmed; a cold load (9-14s reconcile) only follows
+  a restart. **Left, measured:** render-path parent-index rebuilds per structural change (`OccurrenceFields` ->
+  `getEffectiveFieldVisibilityForOccurrence`, ~0.8s), each echo's store dispatch rendering separately, the per-sweep
+  read model (~0.2s per sweep), and the catalogue download the load ops wait for (8-40s on this link).
+
+---
+
 ### 2026-12-12 — THE SCHEDULE'S EMPTY BOX: a discarded sweep left a module in the store that was never saved
 
 User: *"schedule shows an empty box again"* · *"Drop containers here it says"*. Read out of Mongo: today's day column

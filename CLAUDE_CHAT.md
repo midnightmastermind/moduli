@@ -4247,3 +4247,6 @@ User: *"is it possible to go through each book too and remove the previous and n
 
 ## 2026-12-12
 - "this is unrelated but schedule shows an empty box again" · "Drop containers here it says"
+
+## 2026-12-15
+- "could you keep looking at the performance of the transactions and of the app in general on first time runs of the day. it seems to be taking a bit of time"

@@ -703,7 +703,10 @@ export function registerOccurrenceHandlers(socket, {
       // updatedAt so receivers can keep their local copies in sync for
       // future stale-write checks.
       const broadcastOcc = textmap !== undefined ? { ...next, textmap } : next;
-      socket.to(userRoom(userId)).emit("occurrence_updated", { occurrence: broadcastOcc });
+      // `derived`: written by an operation (no gesture id — the same test txRecorder uses for undo). The tab that
+      // wrote it already ran every operation it triggers, so the other tabs apply it without running them again
+      // (client bindSocketToStore.onOccurrenceUpdated). A first-of-day build sends ~290 of these (2026-12-15).
+      socket.to(userRoom(userId)).emit("occurrence_updated", { occurrence: broadcastOcc, derived: !payload?.__actionId });
 
       // Targeted ack to the ORIGINATOR with just the fresh timestamps.
       // The originator already applied its write optimistically — it does

@@ -1255,7 +1255,7 @@ export function bindSocketToStore(socket, dispatch, stateRef = { current: {} }) 
     opEmittedOccIds.delete(occurrence.id);
   }
 
-  function onOccurrenceUpdated({ occurrence: incoming } = {}) {
+  function onOccurrenceUpdated({ occurrence: incoming, derived = false } = {}) {
     if (!incoming?.id) { scheduleFeedSync(); return; }
     scheduleFeedSyncForEcho(incoming, localOccsById[incoming.id]);
     // Another window's PANEL layout (its pages, place, visibility) stays in that window (helpers/windowLayout).
@@ -1272,7 +1272,11 @@ export function bindSocketToStore(socket, dispatch, stateRef = { current: {} }) 
       payload: { occurrence },
     });
 
-    // Fire operations on field change — skip if already fired optimistically by CommitHelpers.
+    // Fire operations on field change — skip if already fired optimistically by CommitHelpers, and skip an
+    // operation's write from another tab (`derived`, set by the server): that tab already ran every operation it
+    // triggers. Running them here too rebuilt the whole-grid parent index and occurrence map per echo and repeated
+    // the writes — ~290 echoes for one first-of-day build (2026-12-15). Several tabs now behave like one.
+    if (derived) { optimisticFiredSet.delete(occurrence.id); return; }
     // Coalesces all changed fields into ONE compound MeasureOp; matchSubjectFilter
     // matches on `transaction.fields[targetId]` so per-field-targeted triggers still match.
     if (!optimisticFiredSet.has(occurrence.id)) {
@@ -2682,7 +2686,7 @@ export function bindSocketToStore(socket, dispatch, stateRef = { current: {} }) 
       const startedAt = Date.now();
       return { __sliced: runMatchingOperationsSliced(
         operations, transactionType, transaction, sweepCtx, sweepCbs,
-        { budgetMs: SLICE_BUDGET_MS, wrap },
+        { budgetMs: SLICE_BUDGET_MS, wrap, ...(navGen != null ? { cancelled: () => navGen !== _navSweepGen } : {}) },
       ).then((ups) => {
         if (navGen != null && navGen !== _navSweepGen) return [];   // a newer date step took over
         return wrap(() => _applyFireUpdates(ups, { state, transactionType, occurrencesById, tFire0: _tFire0, diagDepth: _diagDepth, startedAt, trigger: transaction }));
