@@ -13,6 +13,22 @@
 > The narrative below stops at **2026-10-30 (11)**. **Grep both archives before concluding something was never
 > done.** The standing rules, the data model and the roadmap are still at the BOTTOM of this file.
 
+### 2026-12-16 — FIRST LOAD OF THE DAY (2): four empty whole feed passes came from the TV sync's echoes
+
+Same request, continued. `_firstofday.mjs` gained `FEEDDIAG=1` (counts passes, names who asked). A first load ran
+FIVE whole-grid feed passes (~0.8s each); the last four found nothing. Their trigger: `TV: Fetch New Episodes` (daily)
+re-stamps 32 shows and the route re-broadcast the Episodes and Seasons boards for EVERY show even when nothing was
+added, and `echoFeedScope` read the server's `null` keys (feed, fieldVisibility, viewId, linkedGroupId…) against the
+tab's thinned copy (key absent) as a structural change -> "all", in every open tab.
+- `echoFeedScope`: null and absent are the same. Test `echoAbsentKeys` (A/B'd: fails without).
+- `services/tvEpisodes.rowsToAnnounce`: a board is mirrored/broadcast only when rows were added to it; the show
+  always (its stamp moved). Test `tvSyncAnnounces`.
+- Prod, simulated next day: feed passes 5 -> 2 (the two left are real: after the rest arrives, after the build's
+  structural writes), frozen time 16.0s -> 13.4s on that run (single runs vary ~1-2s).
+- **Probe note:** writeGuard blocks socket writes only — a probe load still POSTs the Jellyfin and TV syncs for real.
+
+---
+
 ### 2026-12-15 — FIRST LOAD OF THE DAY: other tabs stop re-running a build's operations; superseded date sweeps stop early
 
 User: *"keep looking at the performance of the transactions and of the app in general on first time runs of the day"*.
