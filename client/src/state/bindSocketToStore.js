@@ -90,7 +90,9 @@ export function echoFeedScope(incoming, prev, gridNow = null) {
       }
       continue;
     }
-    if (JSON.stringify(incoming[k]) !== JSON.stringify(prev[k])) return "all";
+    // The server spells an empty key out as null; a copy thinned on the wire has no key at all. Both are "absent"
+    // (2026-12-16: every show row the TV sync re-stamped read as a structural change, four whole passes per load).
+    if (JSON.stringify(incoming[k] ?? null) !== JSON.stringify(prev[k] ?? null)) return "all";
   }
   if (filterMoved) return fieldIds.length ? "all" : { underIds: [incoming.id] };
   return fieldIds.length ? fieldIds : "none";

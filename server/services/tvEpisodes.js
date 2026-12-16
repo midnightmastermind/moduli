@@ -207,6 +207,17 @@ export async function syncTvEpisodes({ gridId, userId, models, tmdb, write, all 
   } finally { running.delete(gridId); }
 }
 
+/** The rows a write changed, to mirror and broadcast: a board only when rows were added to it; the show always
+ * (its sync stamp moved). Re-sending unchanged boards made every open tab re-run its feeds, per show, per load. */
+export function rowsToAnnounce(ctx, showPatch, docs) {
+  return [
+    docs.length ? ctx.container?.id : null,
+    docs.seasonDocs?.length ? ctx.seasonsBoard?.id : null,
+    showPatch?.id,
+    ...(docs.touchedSeasons || []),
+  ].filter(Boolean);
+}
+
 /** The Mongo half of a write: insert the rows, list them on the board, stamp the show. Returns the docs written. */
 export async function writeEpisodesToMongo({ models }, rows, showPatch, ctx) {
   const { Occurrence } = models;

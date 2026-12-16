@@ -1219,7 +1219,7 @@ export function makeApiV1Router({ getUserCache, peekUserCache, io, userRoom, opR
       if (!gridId) return err(res, 400, "validation_error", "gridId required");
       const grid = await Grid.findOne({ _id: gridId, userId: req.userId }).lean();
       if (!grid) return err(res, 404, "not_found", "grid not found");
-      const { syncTvEpisodes, tmdbClient, writeEpisodesToMongo } = await import("../services/tvEpisodes.js");
+      const { syncTvEpisodes, tmdbClient, writeEpisodesToMongo, rowsToAnnounce } = await import("../services/tvEpisodes.js");
       const { userSearchKeys } = await import("../services/searchKeys.js");
       const key = (await userSearchKeys(req.userId)).tmdb || process.env.TMDB_API_KEY;
       if (!key) return err(res, 409, "no_key", "no TMDB key (Command Center › Imports › Search sources)");
@@ -1233,7 +1233,7 @@ export function makeApiV1Router({ getUserCache, peekUserCache, io, userRoom, opR
             mirrorToCache(req.userId, String(gridId), "occurrence", d);
             io.to(userRoom(req.userId)).emit("occurrence_created", { occurrence: d });
           }
-          for (const id of [ctx.container.id, ctx.seasonsBoard?.id, patch.id, ...(docs.touchedSeasons || [])].filter(Boolean)) {
+          for (const id of rowsToAnnounce(ctx, patch, docs)) {
             const o = await Occurrence.findOne({ gridId: String(gridId), id }).lean();
             if (o) { mirrorToCache(req.userId, String(gridId), "occurrence", o); io.to(userRoom(req.userId)).emit("occurrence_updated", { occurrence: o }); }
           }
