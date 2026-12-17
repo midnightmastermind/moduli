@@ -39,6 +39,7 @@ import { flushOfflineQueue, safeEmit, peekOfflineQueue } from "../helpers/offlin
 import { applyQueuedEditsToPayload } from "../helpers/queuedEdits.js";
 import { beginAction, endAction, setActionCloseHook, captureAction, retainAction, releaseAction, runInAction, runDerived, getActionId, isDerived } from "../helpers/actionScope";
 import { runSliced } from "../helpers/sliceWork";
+import { keepEarlyEffects } from "../helpers/earlyMisses";
 import { makeInteractionHold } from "../helpers/interactionHold";
 import { makeOccOverlay } from "../helpers/occOverlay";
 import { rehydrateWireRows } from "../../../server/utils/wireProjection.js";
@@ -820,8 +821,9 @@ export function bindSocketToStore(socket, dispatch, stateRef = { current: {} }) 
         : onPage();
       void sweep.then((swept) => runInAction(capturedScope, () => {
       // The early pass: an operation that looked up a row still on its way wrote from half a grid — drop its writes;
-      // it runs again with the catalogue.
-      const allUpdates = opts.earlyMisses?.size ? swept.filter((u) => !opts.earlyMisses.has(u?._sourceOpId)) : swept;
+      // it runs again with the catalogue. So does any operation that wrote into a row a dropped one made
+      // (helpers/earlyMisses) — its copies would otherwise reach the server under a parent nobody created.
+      const allUpdates = keepEarlyEffects(swept, opts.earlyMisses);
       const tOps1 = performance.now();
       markLoad("ops:end", { ms: +(tOps1 - tOps0).toFixed(1) });
       const displayUpdates = allUpdates.filter(u => !u._effect);
