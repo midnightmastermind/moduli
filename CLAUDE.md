@@ -31,7 +31,13 @@ held "Peer Support Group - Froedtert" (Weekday Thursday, ticked Oct 23, in Tasks
   name a row a dropped op minted is dropped too (transitively) and re-runs with the catalogue. Test
   `earlyMissDependents`. Watched on prod, Dec 24 simulated: one copy, in Todo, unticked, 0 orphans; the early pass
   sends 117 creates instead of 162. **Left in Mongo: 1,918 orphans (parent missing, listed by nobody; 1,044 this
-  month), not deleted — the user's call.**
+  month), not deleted — the user's call.** → user: *"yed"*. **`0510`** deleted 2,356 instances (1,837 orphan roots
+  with their subtrees; snapshot `backups/poms-grid/2026-12-17T17-53-45-909Z_pre-migration-0510…`): a root goes only
+  when nothing outside names any member (fields, text, meta, ops, views, grid), all its text lives elsewhere, and no
+  file loses its last placement — each rule A/B'd (`sweepOrphanCopies`, 5). Kept: 79 that live copies name as their
+  `copyLinkSource`, 2 files. Read back: 63k → 60,908 occurrences, a re-run finds 0, no dangling refs, today's Todo
+  intact; 228 of the deleted were duplicate day-page READING imports, every one with a live twin of the same name.
+  Left: 474 modules those duplicates used, now placed by nothing (`checkGrid` orphan-module 516 in all).
 
 ---
 
