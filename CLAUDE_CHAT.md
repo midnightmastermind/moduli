@@ -4250,3 +4250,5 @@ User: *"is it possible to go through each book too and remove the previous and n
 
 ## 2026-12-15
 - "could you keep looking at the performance of the transactions and of the app in general on first time runs of the day. it seems to be taking a bit of time"
+
+- 2026-12-17: "lets take a look at that and then see why some completed tasks are still in the todo section when the page gets built" (that = the early ~1.1-1.25s freezes on a first load of the day)

@@ -1680,6 +1680,8 @@ export function ActionConfig({ actionType, cfg, setCfg, fields, varOptions, loca
               all of these and every one was seed-written (2026-09-28). */}
           <FieldsMapEditor cfg={cfg} setCfg={setCfg} fields={fields} exprProps={exprProps}
             mapKey="defaultFields" label="stamp fields on every clone (e.g. Date = $day):" withVisibility={false} />
+          <FieldIdListEditor cfg={cfg} setCfg={setCfg} fields={fields} listKey="omitFields"
+            label="don't copy these fields from the source (e.g. Completed):" />
           <KeyValueMapEditor cfg={cfg} setCfg={setCfg} mapKey="replacements"
             label="replace text tokens in cloned text ({token} → value):" addLabel="+ replacement" keyPlaceholder="{token}" />
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
@@ -2241,6 +2243,30 @@ function AttachFieldsPicker({ cfg, setCfg, fields }) {
 // "attach fields" and "assign values" in one — picking a field adds the row
 // and the user fills in the value inline. The eye toggle controls per-binding
 // hidden state via cfg.fieldHidden.
+// A list of field ids, shown by name: each can be removed, and a field not on the list can be added.
+function FieldIdListEditor({ cfg, setCfg, fields, listKey, label }) {
+  const ids = Array.isArray(cfg[listKey]) ? cfg[listKey] : [];
+  const nameOf = (id) => (fields || []).find((f) => f.id === id)?.name || id;
+  const set = (next) => setCfg({ [listKey]: next.length ? next : undefined });
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+      <span style={{ fontSize: 10, color: "var(--text-faint)" }}>{label}</span>
+      {ids.map((id) => (
+        <span key={id} style={{ fontSize: 11, padding: "1px 6px", borderRadius: 999, border: "1px solid var(--border-default)" }}>
+          {nameOf(id)}{" "}
+          <button type="button" aria-label={`Remove ${nameOf(id)}`} onClick={() => set(ids.filter((x) => x !== id))}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-faint)" }}>×</button>
+        </span>
+      ))}
+      <select aria-label="Add a field" value="" onChange={(e) => e.target.value && set([...ids, e.target.value])}
+        style={{ fontSize: 11 }}>
+        <option value="">+ field</option>
+        {(fields || []).filter((f) => !ids.includes(f.id)).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+      </select>
+    </div>
+  );
+}
+
 function FieldsMapEditor({ cfg, setCfg, fields, exprProps, mapKey = "fields", label = "attach fields & assign values:", withVisibility = true }) {
   const map = cfg[mapKey] || {};
   const entries = Object.entries(map);

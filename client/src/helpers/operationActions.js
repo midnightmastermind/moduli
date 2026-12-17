@@ -3843,6 +3843,15 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
       })();
       const hasDefaultFields = Object.keys(resolvedDefaultFields).length > 0;
 
+      // omitFields:[fieldId] — fields a copy does NOT take from its source. A recurring task's day copy is that day's
+      // own: copying Completed / Completed On handed every later Thursday a tick made on Oct 23 (2026-12-17).
+      const omitFieldIds = new Set(Array.isArray(cfg.omitFields) ? cfg.omitFields.filter(Boolean) : []);
+      const sourceFields = (srcOcc) => {
+        const f = { ...(srcOcc?.fields || {}) };
+        for (const id of omitFieldIds) delete f[id];
+        return f;
+      };
+
       // Which of those keys a given clone actually takes.
       //
       // INSTANCES and CONTAINERS take all of them. The comment here used to say
@@ -4170,7 +4179,9 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
         // (Until now each template node got one copy module, stamped
         // `clonedFromModuleId`; migration 0423 folds those back.)
         const cloneModId = srcModId;
-        const cloneLabel = (isRoot && rootLabelOverride) ? rootLabelOverride : null;
+        // A copy shares its source's module, so the source's own NAME lives on its occurrence and must come along —
+        // without it a task named "Peer Support Group - Froedtert" was copied as its module, "Appointment".
+        const cloneLabel = (isRoot && rootLabelOverride) ? rootLabelOverride : (srcOcc.label || null);
         const cloneOccId = newId();
         occRemap.set(srcOccId, cloneOccId);
         if (srcModId) modRemap.set(srcModId, cloneModId);
@@ -4233,7 +4244,7 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
             templateId: cloneModId,
             ...(cloneLabel ? { label: cloneLabel } : {}),
             parentId,
-            fields: { ...(srcOcc.fields || {}), ...defaultFieldsFor(srcMod) },
+            fields: { ...sourceFields(srcOcc), ...defaultFieldsFor(srcMod) },
             textmap: cloneTextmap(srcOcc.textmap),
             viewId: srcOcc.viewId || null,
             meta: newOccMeta,
@@ -4270,8 +4281,8 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
           targetId: cloneModId,
           parentId,
           fields: srcMod.role === "instance"
-            ? { ...(srcOcc.fields || {}), ...resolvedDefaultFields }
-            : { ...(srcOcc.fields || {}) },
+            ? { ...sourceFields(srcOcc), ...resolvedDefaultFields }
+            : sourceFields(srcOcc),
           occurrences: childIds,
           meta: newOccMeta,
           identitySignature: nodeSig,
