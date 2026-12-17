@@ -13,6 +13,28 @@
 > The narrative below stops at **2026-10-30 (11)**. **Grep both archives before concluding something was never
 > done.** The standing rules, the data model and the roadmap are still at the BOTTOM of this file.
 
+### 2026-12-17 — A RECURRING TASK'S DAY COPY: its own name, unticked; and the early pass's orphan copies
+
+User: *"why some completed tasks are still in the todo section when the page gets built"* · *"in schedule"* · *"and
+right now its written as appointment"*; picked "Keep recurring, fresh copy". Read out of Mongo: today's Schedule Todo
+held "Peer Support Group - Froedtert" (Weekday Thursday, ticked Oct 23, in Tasks › Done) as a copy made by
+`Schedule: Place Weekday Tasks` (APPLY_TEMPLATE of the task), ticked, Completed On Oct 23, and named "Appointment".
+- **Ticked:** the clone took every source field. APPLY_TEMPLATE `omitFields: [fieldId]` (editable in the op editor);
+  `0509` sets Completed + Completed On on the op and unticked the 13 copies that inherited the tick (each checked:
+  made after the 7:55am tick, never edited). Tests `recurringTaskCopy` (client), `recurringTaskCopiesFresh` (server).
+- **"Appointment":** since 2026-10-21 a copy shares its source's module and the name lives on the occurrence, which
+  the clone never carried. It does now (a per-apply `rootLabel` still wins). Measured first: of 67 templates copied
+  since then, this was the only source with its own name. `0509` named its 14 copies.
+- **Two or three copies per Thursday:** the early load pass drops an op that looked up a not-yet-loaded row; Build
+  Schedule's new column was dropped, but Place Weekday Tasks / Place Dated Work had already copied into its Todo and
+  theirs were sent — copies under a parent never created. `helpers/earlyMisses.keepEarlyEffects`: an op whose writes
+  name a row a dropped op minted is dropped too (transitively) and re-runs with the catalogue. Test
+  `earlyMissDependents`. Watched on prod, Dec 24 simulated: one copy, in Todo, unticked, 0 orphans; the early pass
+  sends 117 creates instead of 162. **Left in Mongo: 1,918 orphans (parent missing, listed by nobody; 1,044 this
+  month), not deleted — the user's call.**
+
+---
+
 ### 2026-12-16 — FIRST LOAD OF THE DAY (2): four empty whole feed passes came from the TV sync's echoes
 
 Same request, continued. `_firstofday.mjs` gained `FEEDDIAG=1` (counts passes, names who asked). A first load ran
