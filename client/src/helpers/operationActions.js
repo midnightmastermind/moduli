@@ -2547,8 +2547,7 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
         const srcMod = src.moduleId || src.templateId;
         if (!srcMod) return null;
 
-        // Reuse or mint linkedGroupId for THIS source occurrence. mintedNewLink
-        // gates the source UPDATE_OCCURRENCE patch (no-op when re-linking).
+        // Reuse or mint the linkedGroupId (see `joinGroup` below: the placements that join it are written back).
         // The minted id is DETERMINISTIC (`lg-<sourceOccId>`), not random:
         // Build Day fires several times per load (onLoad + the filter-bootstrap
         // onFilterChange), and across separate op runs in one batch the
@@ -2563,20 +2562,34 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
         // writes don't fan out across the group. Use when you want a fresh
         // independent placement (e.g. per-day routine instance) that still
         // benefits from a shared module label/bindings.
+        //
+        // A COPY OF A COPY IS A COPY OF THE ORIGINAL (user, 2026-12-17: "they should be part of the shared link group
+        // that has the original (unless deleted)"). `orig` follows `meta.copyLinkSource` back to the first placement
+        // that still exists; the new copy names it as its source and joins ITS group. Duration Copies copied the
+        // start slot's copy, so 333 copies named a copy and 315 sat outside the original's group.
+        const orig = (() => {
+          let cur = src; const seen = new Set([src.id]);
+          while (cur?.meta?.copyLinkSource && !seen.has(cur.meta.copyLinkSource)) {
+            const next = findSource(cur.meta.copyLinkSource);
+            if (!next) break;
+            seen.add(next.id); cur = next;
+          }
+          return cur;
+        })();
         const linkSiblings = cfg.linked !== false;
-        let linkedGroupId = linkSiblings ? (src.linkedGroupId || null) : null;
-        let mintedNewLink = false;
-        if (linkSiblings && !linkedGroupId) {
-          linkedGroupId = `lg-${src.id}`;
-          mintedNewLink = true;
-          if (context.occurrencesById && context.occurrencesById[src.id]) {
-            context.occurrencesById[src.id] = { ...context.occurrencesById[src.id], linkedGroupId };
+        let linkedGroupId = linkSiblings ? (orig.linkedGroupId || src.linkedGroupId || null) : null;
+        if (linkSiblings && !linkedGroupId) linkedGroupId = `lg-${orig.id}`;
+        // Every placement in the chain that is not yet in the group joins it (the original first).
+        const joinGroup = linkSiblings ? [orig, src].filter((o, i, a) => a.indexOf(o) === i && o.linkedGroupId !== linkedGroupId) : [];
+        for (const o of joinGroup) {
+          if (context.occurrencesById && context.occurrencesById[o.id]) {
+            context.occurrencesById[o.id] = { ...context.occurrencesById[o.id], linkedGroupId };
           }
           if (Array.isArray($vars.$allItems)) {
-            $vars.$allItems = $vars.$allItems.map(o => (o && o.id === src.id ? { ...o, linkedGroupId } : o));
+            $vars.$allItems = $vars.$allItems.map(x => (x && x.id === o.id ? { ...x, linkedGroupId } : x));
           }
           if (Array.isArray($vars.$allOccurrences)) {
-            $vars.$allOccurrences = $vars.$allOccurrences.map(o => (o && o.id === src.id ? { ...o, linkedGroupId } : o));
+            $vars.$allOccurrences = $vars.$allOccurrences.map(x => (x && x.id === o.id ? { ...x, linkedGroupId } : x));
           }
         }
 
@@ -2669,7 +2682,7 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
           ? deepResolveExpr(cfg.meta, $vars)
           : null;
         const rootSignature = isRoot && cfg.identitySignature ? resolveExpr(cfg.identitySignature, $vars) || null : null;
-        const baseMeta = { ...carriedPlacementMeta(src), createdByOperation: true, copyLinkSource: src.id, ...(rootMeta || {}),
+        const baseMeta = { ...carriedPlacementMeta(src), createdByOperation: true, copyLinkSource: orig.id, ...(rootMeta || {}),
           ...(rootSignature ? { signatureUnique: true } : {}) };
 
         const stub = {
@@ -2764,10 +2777,10 @@ export function executeActionItem(type, cfg, $vars, context, transaction) {
         // If we minted a new linkedGroupId on this source, persist it onto
         // the SOURCE so the server's update_occurrence handler reads it on
         // the next write and fans out to every occurrence in the group.
-        if (mintedNewLink) {
+        for (const o of joinGroup) {
           updates.push({
             _effect: "UPDATE_OCCURRENCE",
-            occurrence: { id: src.id, linkedGroupId },
+            occurrence: { id: o.id, linkedGroupId },
           });
         }
 
